@@ -10,7 +10,7 @@ A scenario has two halves, merged in one `Payload`:
 The package holds:
 
 | Namespace | What |
-|---|---|
+| --- | --- |
 | `IF.Scenario.Proto.Baseline.V1Development` | The baseline messages (`Graph`, `Service`, `Operation`, `Call`, `Traffic`, ...) |
 | `IF.Scenario.Proto.Chaos.V1Development` | The chaos messages (`Chaos`, `Fault`, `Target`, `Selector`, ...) |
 | `IF.Scenario.Proto.Payload.V1Development` | `Payload`, the merge of the two |

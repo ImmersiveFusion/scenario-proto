@@ -32,7 +32,7 @@ A scenario is one `Payload`
 (`immersivefusion.proto.payload.v1development.Payload`):
 
 | Field | Number | Type | Meaning |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | `baseline` | 1 | `baseline.v1development.Graph` | The system when it is healthy: services, operations and calls. Required: a payload without it is refused. |
 | `traffic` | 2 | `baseline.v1development.Traffic` | The traffic the system carries. |
 | `chaos` | 3 | `chaos.v1development.Chaos` | The faults. May be empty: an empty chaos is the baseline run. |
@@ -185,7 +185,7 @@ any part of it. The text of an error message is not part of this rule.
    - A plain scalar resolves by the YAML 1.2 core schema, and only by it:
 
      | Plain scalar | JSON |
-     |---|---|
+     | --- | --- |
      | empty, `~`, `null`, `Null`, `NULL` | `null` |
      | `true`, `True`, `TRUE`, `false`, `False`, `FALSE` | `true`, `false` |
      | `[-+]?[0-9]+` | the integer, in decimal, exact at any size; leading zeros do not make it octal (`010` is 10) |
@@ -222,7 +222,7 @@ refused.
 ### Summary
 
 | Input | Baseline reader | Full reader |
-|---|---|---|
+| --- | --- | --- |
 | chaos absent | accept | accept |
 | binary field 3, length 0, once | accept | accept |
 | JSON or YAML `chaos: {}` | accept | accept |
@@ -357,7 +357,7 @@ form, for example) SHOULD also enforce these recommended caps at parse
 time:
 
 | Limit | Cap |
-|---|---|
+| --- | --- |
 | Services | 200 |
 | Operations per service | 50 |
 | Calls | 2,000 |

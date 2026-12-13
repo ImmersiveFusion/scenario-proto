@@ -24,7 +24,7 @@ departure is listed in [docs/requirements.md](docs/requirements.md#departures-fr
 ## Packages
 
 | Package | Holds |
-|---|---|
+| --- | --- |
 | `immersivefusion.proto.baseline.v1development` | The system when it is healthy: `Graph` (services, operations, calls), `Traffic`, and `BaselinePayload`, the view of a payload that carries only this half |
 | `immersivefusion.proto.chaos.v1development` | The faults: `Chaos`, `Fault`, `Target`, `Selector`. Faults act on telemetry only |
 | `immersivefusion.proto.payload.v1development` | `Payload`, the merge of the two halves. An empty chaos is the healthy run |
@@ -38,7 +38,7 @@ chaos types, and refuses any payload that carries chaos. The exact rule is in
 ## Maturity Level
 
 | Component | Binary Protobuf Maturity | JSON Maturity |
-|---|---|---|
+| --- | --- | --- |
 | baseline/* | Development | [Development](docs/specification.md#encodings) |
 | chaos/* | Development | [Development](docs/specification.md#encodings) |
 | payload/* | Development | [Development](docs/specification.md#encodings) |

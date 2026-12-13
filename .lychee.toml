@@ -1,4 +1,5 @@
-include_fragments = true
+# lychee 0.24 takes none, anchor-only, text-only or full. anchor-only is what `true` meant before.
+include_fragments = "anchor-only"
 
 exclude_path = [
     # The OpenTelemetry submodule's links are upstream's to keep.

@@ -141,9 +141,9 @@ conformance-update:
 conformance-digests-check:
 	@if [ -z "$(GO_DECODER_VERSION)" ]; then \
 		echo "conformance-digests-check: SKIPPED pre-release: GO_DECODER_VERSION is not set, so scenario-proto-go has no tag to run. The digests were filled from a scenario-proto-go checkout; this check fails instead of skipping once the variable names a tag."; \
-		exit 0; \
+	else \
+		$(DOCKER_RUN) go run $(GO_DECODER_PKG)@$(GO_DECODER_VERSION) -manifest conformance/manifest.json -check; \
 	fi
-	$(DOCKER_RUN) go run $(GO_DECODER_PKG)@$(GO_DECODER_VERSION) -manifest conformance/manifest.json -check
 
 # The OpenTelemetry submodule: exact upstream URL, pinned at the commit of
 # an upstream vX.Y.Z release tag.
@@ -155,9 +155,9 @@ submodule-check:
 breaking-change:
 	@if [ -z "$(LAST_RELEASE_TAG)" ]; then \
 		echo "breaking-change: skipped, there is no x.y.z release tag yet (the parity check in make lint covers the gap)"; \
-		exit 0; \
+	else \
+		$(BUF) breaking --against '$(BUF_AGAINST)' $(BUF_FLAGS); \
 	fi
-	$(BUF) breaking --against '$(BUF_AGAINST)' $(BUF_FLAGS)
 
 # Changelog fragments (.chloggen/).
 FILENAME ?= $(shell git branch --show-current | tr '/' '-')

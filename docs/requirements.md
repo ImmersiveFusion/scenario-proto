@@ -6,7 +6,7 @@ names the check that makes it true in code.
 ## The format
 
 | # | Requirement | Checked by |
-|---|---|---|
+| --- | --- | --- |
 | F1 | Three packages, `baseline`, `chaos` and `payload`, each `v1development`, under `immersivefusion/proto/` | `buf lint`; `tools/checks` (package and path) |
 | F2 | Imports run one way: `payload` imports `chaos` and `baseline`, `chaos` imports `baseline`, `baseline` imports only OpenTelemetry and Google well-known types. No public or weak imports | `tools/checks descriptors` (imports) |
 | F3 | `BaselinePayload` equals `Payload` fields 1 and 2 in number, name, JSON name, type and cardinality, with no field 3 and no reserved 3 or `"chaos"` | `tools/checks descriptors` (parity) |
@@ -21,7 +21,7 @@ names the check that makes it true in code.
 ## The OpenTelemetry dependency
 
 | # | Requirement | Checked by |
-|---|---|---|
+| --- | --- | --- |
 | D1 | `third_party/opentelemetry-proto` is a submodule of exactly `https://github.com/open-telemetry/opentelemetry-proto.git` | `tools/checks submodule` |
 | D2 | Its pinned commit is the commit of an upstream `vX.Y.Z` release tag (today `v1.11.1`) | `tools/checks submodule` (`git ls-remote --tags`) |
 | D3 | The pin equals the `go.opentelemetry.io/proto/otlp` version in `scenario-proto-go` | `scenario-proto-go` CI |
@@ -30,7 +30,7 @@ names the check that makes it true in code.
 ## Generated code
 
 | # | Requirement | Checked by |
-|---|---|---|
+| --- | --- | --- |
 | G1 | No generated code is committed (`/gen/` is ignored) | `.gitignore`; review |
 | G2 | Go and C# generate on every pull request | `build-check.yaml` (`gen-go`, `gen-csharp`) |
 | G3 | Go generates `immersivefusion/**` only; C# also generates OpenTelemetry `common`, `resource` and `trace`, under `IF.Scenario.Proto.Otlp.*` | `buf.gen.yaml`, `buf.gen.csharp.yaml` |
@@ -39,7 +39,7 @@ names the check that makes it true in code.
 ## The repository
 
 | # | Requirement | Checked by |
-|---|---|---|
+| --- | --- | --- |
 | R1 | Every pull request needs a code owner's review; the latest push is approved by someone other than its pusher | `.github/CODEOWNERS`; `.github/rulesets/main.json` |
 | R2 | Only maintainers create a release tag, and they never move or delete one | `.github/rulesets/release-tags.json` for everyone else; the maintainers' own practice |
 | R3 | Pull request CI holds no secrets, runs on `pull_request` only, and has a read-only token | `build-check.yaml`; `zizmor` |
@@ -50,7 +50,7 @@ names the check that makes it true in code.
 ## Departures from opentelemetry-proto
 
 | # | opentelemetry-proto | scenario-proto | Why |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | D1 | `buf.yaml` v1, breaking `WIRE`, no lint | v2 workspace, lint, breaking `WIRE_JSON` | Scenarios are authored in JSON and YAML, so JSON names are contract |
 | D2 | No cross-package import rules | The import direction is checked | Chaos never flows into the baseline half |
 | D3 | No dependencies | OpenTelemetry protos as a pinned, URL-checked submodule, a second buf module | We import `common`, `resource` and `trace` |

@@ -19,9 +19,14 @@
     <IncludeSymbols>true</IncludeSymbols>
     <SymbolPackageFormat>snupkg</SymbolPackageFormat>
 
-    <!-- The release passes -p:Version=x.y.z from the tag. Locally the VERSION file at the repo root is used if present. -->
+    <!--
+      The release passes -p:Version=x.y.z from the tag. The VERSION file at the repo root is a
+      git archive placeholder ($Format:...$), filled in only in an exported archive, so it is
+      used only when it holds a plain x.y.z version.
+    -->
     <ScenarioProtoVersionFile>$(ScenarioProtoRepoRoot)VERSION</ScenarioProtoVersionFile>
-    <Version Condition="'$(Version)' == '' And Exists('$(ScenarioProtoVersionFile)')">$([System.IO.File]::ReadAllText('$(ScenarioProtoVersionFile)').Trim())</Version>
+    <ScenarioProtoVersionText Condition="Exists('$(ScenarioProtoVersionFile)')">$([System.IO.File]::ReadAllText('$(ScenarioProtoVersionFile)').Trim())</ScenarioProtoVersionText>
+    <Version Condition="'$(Version)' == '' And $([System.Text.RegularExpressions.Regex]::IsMatch('$(ScenarioProtoVersionText)', '^[0-9]+\.[0-9]+\.[0-9]+$'))">$(ScenarioProtoVersionText)</Version>
     <Version Condition="'$(Version)' == ''">0.0.0-dev</Version>
   </PropertyGroup>
 
