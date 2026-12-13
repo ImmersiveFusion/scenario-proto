@@ -10,7 +10,7 @@
   // newest vX.Y.Z tag, never a branch head. A bump moves the gitlink and the
   // branch value together (make submodule-check fails if they differ), and
   // must move with go.opentelemetry.io/proto/otlp in scenario-proto-go
-  // (docs/stability.md, "The OpenTelemetry pin"). Never automerged.
+  // (README, "The OpenTelemetry pin"). Never automerged.
   "git-submodules": {
     "enabled": true
   },
