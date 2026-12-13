@@ -63,7 +63,7 @@ namespace IF.Scenario.Proto.Tests
         [InlineData(0x4430000000000000UL, "295147905179352830000")]
         [InlineData(0x44b52d02c7e14af5UL, "9.999999999999997e+22")]
         [InlineData(0x44b52d02c7e14af6UL, "1e+23")]
-        [InlineData(0x44b52d02c7e14af7UL, "1.0000000000000003e+23")]
+        [InlineData(0x44b52d02c7e14af7UL, "1.0000000000000001e+23")]
         [InlineData(0x444b1ae4d6e2ef4eUL, "999999999999999700000")]
         [InlineData(0x444b1ae4d6e2ef4fUL, "999999999999999900000")]
         [InlineData(0x444b1ae4d6e2ef50UL, "1e+21")]
@@ -103,7 +103,7 @@ namespace IF.Scenario.Proto.Tests
         [InlineData("1e2", "100")]
         [InlineData("0.1", "0.1")]
         [InlineData("1E-7", "1e-7")]
-        [InlineData("123456789012345678901234", "1.2345678901234568e+23")]
+        [InlineData("123456789012345678901234", "1.2345678901234569e+23")]
         public void Numbers_take_their_shortest_ecmascript_form(string input, string expected)
         {
             Assert.Equal(expected, JsonCanonicalizer.Canonicalize(input));

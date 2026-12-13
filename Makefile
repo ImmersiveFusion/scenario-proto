@@ -23,7 +23,7 @@ DESCRIPTORS := $(GENDIR)/descriptors.binpb
 # The toolchain runs as the calling user, with its caches in /tmp, and may
 # read the repo's git metadata (buf breaking, the submodule check).
 DOCKER_RUN := docker run --rm -u "$$(id -u):$$(id -g)" \
-	-e HOME=/tmp -e GOCACHE=/tmp/go-cache -e GOMODCACHE=/tmp/go-mod -e GOTOOLCHAIN=local \
+	-e HOME=/tmp -e GOPATH=/tmp/go -e GOCACHE=/tmp/go-cache -e GOMODCACHE=/tmp/go-mod -e GOTOOLCHAIN=local \
 	-e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0='*' \
 	-v "$(CURDIR):/workspace" -w /workspace $(TOOLCHAIN_IMAGE)
 BUF := $(DOCKER_RUN) buf
