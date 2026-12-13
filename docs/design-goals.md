@@ -38,7 +38,8 @@ When two goals pull against each other, the earlier one wins.
    check each fault against the record.
 
 7. **Mirror OpenTelemetry's rigor.** The repo is laid out like
-   `opentelemetry-proto`, copies its stability promise, maturity table,
+   `opentelemetry-proto`, copies its stability promise, maturity table
+   ([stability.md](stability.md)),
    changelog and deprecation practice, and lists every departure in
    [requirements.md](requirements.md).
 

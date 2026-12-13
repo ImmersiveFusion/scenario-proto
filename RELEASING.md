@@ -73,8 +73,8 @@ justified difference next to it. A practice OpenTelemetry adopts that has no
 row here yet blocks the next release until it gets one.
 
 ```markdown
-- [ ] P1  Stability promise: the README's Stability Definition matches the release.
-- [ ] P2  Maturity table: binary and JSON maturity are current for every package.
+- [ ] P1  Stability promise: the Stability Definition in docs/stability.md matches the release.
+- [ ] P2  Maturity table: binary and JSON maturity in docs/stability.md are current for every package.
 - [ ] P3  Interop: every addition since the last release says how old and new senders and receivers interoperate.
 - [ ] P4  Experiments live in `development` packages; any package going Stable drops the suffix.
 - [ ] P5  No field deleted; deprecated fields `reserved` by number and name after the window; enum zero values `_UNSPECIFIED`.
@@ -85,7 +85,7 @@ row here yet blocks the next release until it gets one.
 - [ ] P10 No release tag was moved or deleted; consumers pin by tag; every known consumer still builds against `main`.
 - [ ] P11 New attributes are in `semconv/registry/` with a stability level; no OpenTelemetry name shadowed.
 - [ ] P12 Every merged pull request had an independent review and a code owner approval; no author approved their own change.
-- [ ] P13 The README's support window is one the project can staff.
+- [ ] P13 The support window in docs/stability.md is one the project can staff.
 - [ ] P14 Changes to a Stable package had a design note in `docs/proposals/` before the code.
 - [ ] P15 The monthly parity review is current: OpenTelemetry's CONTRIBUTING.md, RELEASING.md, README stability text and maturity levels re-read and diffed against this list.
 ```

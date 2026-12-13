@@ -1,6 +1,6 @@
 # scenario-proto specification
 
-**Status:** [Development](../README.md#maturity-level). Every package is
+**Status:** [Development](stability.md#maturity-level). Every package is
 `v1development`.
 
 This document defines what a scenario is on the wire, which encodings a

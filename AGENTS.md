@@ -31,6 +31,10 @@ too.
   [docs/specification.md](docs/specification.md) changes the conformance
   vectors in the same pull request.
 - Do not commit generated code. `gen/` is ignored.
+- The maturity table, the stability promise, the deprecation window and the
+  support window live in [docs/stability.md](docs/stability.md), not in the
+  README. The release checklist in [RELEASING.md](RELEASING.md) checks that
+  page.
 
 ## Checks to run
 
