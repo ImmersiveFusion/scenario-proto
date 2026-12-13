@@ -59,12 +59,16 @@ This decoder reads the full payload and accepts valid chaos. A producer that sen
 
 ## Building from source
 
-The generated code is not committed. From the repository root:
+The generated code is not committed. You need Git, Docker on an x86-64 machine, GNU Make with a Bash shell, and the .NET SDK 8.0 or newer. Clone with the OpenTelemetry submodule, generate the C#, then test:
 
 ```sh
-make gen-csharp
-dotnet test csharp/IF.Scenario.Proto.sln
+git clone --recurse-submodules https://github.com/ImmersiveFusion/scenario-proto.git
+make -C scenario-proto docker-pull
+make -C scenario-proto gen-csharp
+dotnet test scenario-proto/csharp/IF.Scenario.Proto.sln
 ```
+
+If the build stops with error `IFSP0001`, the generated C# is missing: run `make gen-csharp` again from the repository root. To use the package from source in your own project, reference `csharp/src/IF.Scenario.Proto/IF.Scenario.Proto.csproj`; the repository README has a step-by-step quick start.
 
 ## License
 

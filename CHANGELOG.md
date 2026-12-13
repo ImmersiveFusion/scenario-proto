@@ -6,7 +6,13 @@ one per pull request, and assembled here at release by
 
 <!-- next version -->
 
-## Unreleased
+## 0.1.1
+
+The tag `0.1.1` is on the same commit as `0.1.0` and holds the same format.
+It exists so that `scenario-proto-go` can release `v0.1.1` for it, because
+that module's `v0.1.0` is retracted.
+
+## 0.1.0
 
 ### New components
 
