@@ -1,0 +1,154 @@
+// Copyright 2026 ImmersiveFusion
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// The baseline half of a scenario: a software system when it is healthy.
+// Its services, the operations they serve, the calls between them and the
+// traffic they carry. This package imports only OpenTelemetry protos and
+// Google well-known types; it never imports the chaos package.
+package immersivefusion.proto.baseline.v1development;
+
+import "google/protobuf/duration.proto";
+import "opentelemetry/proto/common/v1/common.proto";
+import "opentelemetry/proto/resource/v1/resource.proto";
+import "opentelemetry/proto/trace/v1/trace.proto";
+
+option csharp_namespace = "IF.Scenario.Proto.Baseline.V1Development";
+option go_package = "github.com/ImmersiveFusion/scenario-proto-go/baseline/v1development";
+option java_multiple_files = true;
+option java_outer_classname = "BaselineProto";
+option java_package = "com.immersivefusion.proto.baseline.v1development";
+
+// A view of a Payload that carries only the baseline half. Fields 1 and 2
+// match Payload fields 1 and 2 in number, name, JSON name, type and
+// cardinality. It has no field 3 and does not reserve 3 or "chaos": a reader
+// that decodes a Payload through this message sees any chaos as an unknown
+// field, which a strict reader refuses (docs/specification.md).
+message BaselinePayload {
+  // The system when it is healthy. Required: a strict reader refuses a
+  // payload without it (docs/specification.md).
+  Graph baseline = 1;
+
+  // The traffic the system carries.
+  Traffic traffic = 2;
+}
+
+// The system: its services and the calls between them.
+message Graph {
+  // A name for the graph, unique within the scenario's source.
+  string name = 1;
+
+  // The services in the system.
+  repeated Service services = 2;
+
+  // The edges: one Call per caller operation and callee operation pair.
+  repeated Call calls = 3;
+
+  // Attributes that describe the graph as a whole.
+  repeated opentelemetry.proto.common.v1.KeyValue attributes = 4;
+}
+
+// A service, identified by an OpenTelemetry Resource. A producer copies the
+// Resource as is into the ResourceSpans it exports.
+message Service {
+  // A stable key, unique within the graph, used by OperationRef and by the
+  // chaos half. It is not a telemetry value.
+  string id = 1;
+
+  // The service's resource: service.name, service.namespace and so on.
+  opentelemetry.proto.resource.v1.Resource resource = 2;
+
+  // The operations the service serves.
+  repeated Operation operations = 3;
+}
+
+// An operation a service serves, such as "GET /{bucket}/{key}".
+message Operation {
+  // A stable key, unique within its service.
+  string id = 1;
+
+  // The span kind the operation produces: SERVER, CONSUMER or INTERNAL.
+  opentelemetry.proto.trace.v1.Span.SpanKind kind = 2;
+
+  // Span attributes, such as http.route or rpc.method. The baseline never
+  // carries status or error attributes (docs/specification.md).
+  repeated opentelemetry.proto.common.v1.KeyValue attributes = 3;
+
+  // The healthy latency of the operation.
+  Latency latency = 4;
+}
+
+// A call from one operation to another: a CLIENT span on the caller and a
+// SERVER span on the callee.
+message Call {
+  // A stable key, unique within the graph.
+  string id = 1;
+
+  // The calling operation.
+  OperationRef from = 2;
+
+  // The called operation.
+  OperationRef to = 3;
+
+  // Client span attributes, such as peer.service or server.address.
+  repeated opentelemetry.proto.common.v1.KeyValue attributes = 4;
+
+  // How long the caller waits before it gives up.
+  google.protobuf.Duration timeout = 5;
+
+  // How many times the caller retries. Advisory to a producer that sends
+  // real traffic, which clamps it by its own limits.
+  uint32 retries = 6;
+}
+
+// A reference to an operation by service id and operation id.
+message OperationRef {
+  // The Service.id.
+  string service_id = 1;
+
+  // The Operation.id within that service.
+  string operation_id = 2;
+}
+
+// A latency distribution.
+message Latency {
+  // The mean duration.
+  google.protobuf.Duration mean = 1;
+
+  // The standard deviation.
+  google.protobuf.Duration stddev = 2;
+}
+
+// The traffic a system carries. Advisory to a producer that sends real
+// traffic, which clamps it by its own limits.
+message Traffic {
+  // Root requests per second, across all roots.
+  double requests_per_second = 1;
+
+  // The mix of root operations. Weights are relative.
+  repeated WeightedRoot roots = 2;
+
+  // How long a run lasts. Empty means the producer decides.
+  google.protobuf.Duration duration = 3;
+}
+
+// A root operation and its relative weight in the traffic mix.
+message WeightedRoot {
+  // The root operation.
+  OperationRef operation = 1;
+
+  // The relative weight.
+  uint32 weight = 2;
+}

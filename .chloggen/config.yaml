@@ -1,0 +1,13 @@
+# Changelog fragments, with OpenTelemetry's chloggen tool (parity row P8).
+# - 'make chlog-new' copies template_yaml to this directory as a new entry.
+# - 'make chlog-validate' validates every entry file (CI runs it).
+# - 'make chlog-update VERSION=x.y.z' reads and deletes every entry file
+#   and writes them into CHANGELOG.md, at the "<!-- next version -->" line.
+
+# Relative paths from the root of the repo.
+entries_dir: .chloggen
+template_yaml: .chloggen/TEMPLATE.yaml
+
+change_logs:
+  user: CHANGELOG.md
+default_change_logs: [user]

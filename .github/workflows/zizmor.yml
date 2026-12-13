@@ -1,0 +1,28 @@
+name: Zizmor
+
+# Audits the GitHub Actions workflows on main every week. Pull requests run
+# the same audit in build-check.yaml, so the ci check covers it. No
+# secrets, a read-only token, and no SARIF upload, so it needs no write
+# permission: findings fail the job.
+on:
+  schedule:
+    - cron: '49 18 * * 4' # weekly at 18:49 UTC on Thursday
+
+permissions:
+  contents: read
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Run zizmor
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          advanced-security: false

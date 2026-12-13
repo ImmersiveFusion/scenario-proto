@@ -1,0 +1,37 @@
+# Go generation (make gen-go). Scope: immersivefusion/** only. The OTel
+# types are not generated: the go_package of each OTel file points at the
+# official go.opentelemetry.io/proto/otlp module (departure D11).
+#
+# C# has a wider scope, so it has its own template, buf.gen.csharp.yaml,
+# with the same managed-mode block. buf applies one set of inputs to every
+# plugin in a template, so one file cannot hold both scopes.
+version: v2
+# Managed mode touches only the OpenTelemetry files: their C# types are
+# generated under IF.Scenario.Proto.Otlp.* so they never clash with another
+# OTel proto package in the same consumer. Our own files set every option
+# themselves, so managed mode is disabled for immersivefusion/, and every
+# go_package is kept as written. Override paths are relative to the root of
+# the module that holds the file, here the submodule.
+managed:
+  enabled: true
+  disable:
+    - path: immersivefusion
+    - file_option: go_package
+  override:
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/common/v1
+      value: IF.Scenario.Proto.Otlp.Common.V1
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/resource/v1
+      value: IF.Scenario.Proto.Otlp.Resource.V1
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/trace/v1
+      value: IF.Scenario.Proto.Otlp.Trace.V1
+plugins:
+  - local: protoc-gen-go
+    out: gen/go
+    opt: module=github.com/ImmersiveFusion/scenario-proto-go
+inputs:
+  - directory: .
+    paths:
+      - immersivefusion

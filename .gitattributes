@@ -1,0 +1,21 @@
+* text=auto eol=lf
+
+# Export substitution for release archive version identification (as in
+# opentelemetry-proto).
+VERSION export-subst
+
+# Binary vectors are stored as hex text; keep them byte-exact.
+conformance/vectors/** -diff linguist-generated=true
+
+# Exclude tooling and CI files from release archives.
+.github/ export-ignore
+.chloggen/ export-ignore
+.gitattributes export-ignore
+.gitignore export-ignore
+.lychee.toml export-ignore
+.markdownlint.yaml export-ignore
+buf.yaml export-ignore
+buf.gen.yaml export-ignore
+buf.gen.csharp.yaml export-ignore
+dependencies.Dockerfile export-ignore
+tools/ export-ignore

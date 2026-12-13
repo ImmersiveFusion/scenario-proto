@@ -1,0 +1,17 @@
+# lychee 0.24 takes none, anchor-only, text-only or full. anchor-only is what `true` meant before.
+include_fragments = "anchor-only"
+
+exclude_path = [
+    # The OpenTelemetry submodule's links are upstream's to keep.
+    "third_party",
+]
+
+exclude = [
+    # Excluding links to pull requests and issues is done for performance.
+    "^https://github.com/ImmersiveFusion/scenario-proto/(pull|issues)/\\d+$",
+    # The sibling Go module repo is linked before its first release.
+    "^https://github.com/ImmersiveFusion/scenario-proto-go",
+]
+
+# Better to be safe and avoid failures.
+max_retries = 6

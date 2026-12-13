@@ -1,0 +1,27 @@
+<Project>
+  <!--
+    Shared settings for every project under csharp/.
+    ScenarioProtoRepoRoot is the repository root (the folder that holds immersivefusion/ and conformance/).
+  -->
+  <PropertyGroup>
+    <ScenarioProtoRepoRoot>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..'))</ScenarioProtoRepoRoot>
+    <ScenarioProtoGeneratedDir>$([MSBuild]::NormalizeDirectory('$(ScenarioProtoRepoRoot)', 'gen', 'csharp'))</ScenarioProtoGeneratedDir>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <Features>strict</Features>
+
+    <Authors>Immersive Fusion</Authors>
+    <Company>Immersive Fusion LLC</Company>
+    <Copyright>Copyright 2026 ImmersiveFusion</Copyright>
+    <RepositoryUrl>https://github.com/ImmersiveFusion/scenario-proto</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+  </PropertyGroup>
+
+  <!-- Reproducible builds on any CI host: GitHub Actions, Azure Pipelines, or anything that sets CI=true. -->
+  <PropertyGroup Condition="'$(CI)' == 'true' Or '$(TF_BUILD)' == 'true' Or '$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

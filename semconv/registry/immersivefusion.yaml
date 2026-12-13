@@ -1,0 +1,26 @@
+# Attributes this repo defines (parity row P11). The registry follows
+# OpenTelemetry's semantic-conventions model format, so OpenTelemetry's
+# weaver can validate it. We reuse OpenTelemetry semantic convention names
+# wherever one exists and never shadow one.
+#
+# TODO(P11): wire `weaver registry check` into CI with a digest-pinned
+# otel/weaver image once the registry has more than this one attribute.
+groups:
+  - id: registry.immersivefusion
+    type: attribute_group
+    display_name: Immersive Fusion scenario attributes
+    brief: Attributes set by producers that turn a scenario into telemetry.
+    attributes:
+      - id: immersivefusion.synthetic
+        type: boolean
+        stability: development
+        brief: >
+          Set to true on every span a producer made or altered while applying
+          the chaos half of a scenario.
+        note: |
+          The marker is informational. A producer sets it, and a hosted
+          producer may set it on the server and overwrite any value a client
+          sent. Nothing may filter, hide or drop data because of it: a forged
+          or stripped marker must never hide a real error. See
+          docs/specification.md, "The synthetic marker".
+        examples: [true]

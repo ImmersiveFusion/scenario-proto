@@ -1,0 +1,71 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:best-practices",
+    "helpers:pinGitHubActionDigestsToSemver"
+  ],
+  // The OpenTelemetry proto submodule. The git-submodules manager is off by
+  // default, so it is enabled here, in tag mode: .gitmodules sets branch to
+  // the pinned upstream release tag (v1.11.1), so Renovate proposes the
+  // newest vX.Y.Z tag, never a branch head. A bump moves the gitlink and the
+  // branch value together (make submodule-check fails if they differ), and
+  // must move with go.opentelemetry.io/proto/otlp in scenario-proto-go
+  // (README, "The OpenTelemetry pin"). Never automerged.
+  "git-submodules": {
+    "enabled": true
+  },
+  // Versions that no built-in manager sees.
+  "customManagers": [
+    {
+      "description": "chloggen, run with go run in the Makefile.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^Makefile$/"],
+      "matchStrings": ["CHLOGGEN_VERSION \\?= (?<currentValue>v[0-9.]+)"],
+      "datasourceTemplate": "go",
+      "depNameTemplate": "go.opentelemetry.io/build-tools/chloggen"
+    },
+    {
+      "description": "protoc-gen-go in the toolchain image. Keep it at the google.golang.org/protobuf version of tools/checks/go.mod.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^dependencies\\.Dockerfile$/"],
+      "matchStrings": ["google\\.golang\\.org/protobuf/cmd/protoc-gen-go@(?<currentValue>v[0-9.]+)"],
+      "datasourceTemplate": "go",
+      "depNameTemplate": "google.golang.org/protobuf"
+    },
+    {
+      "description": "protoc in the toolchain image. The PR must also replace the --checksum with the digest GitHub publishes for the new asset; the image build fails until it does.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^dependencies\\.Dockerfile$/"],
+      "matchStrings": ["releases/download/v(?<currentValue>[0-9.]+)/protoc-[0-9.]+-linux-x86_64\\.zip"],
+      "autoReplaceStringTemplate": "releases/download/v{{{newValue}}}/protoc-{{{newValue}}}-linux-x86_64.zip",
+      "datasourceTemplate": "github-releases",
+      "depNameTemplate": "protocolbuffers/protobuf",
+      "extractVersionTemplate": "^v(?<version>.*)$"
+    }
+  ],
+  "automerge": false,
+  "packageRules": [
+    {
+      "groupName": "all patch versions",
+      "matchUpdateTypes": ["patch"],
+      "schedule": ["before 8am every weekday"]
+    },
+    {
+      "matchUpdateTypes": ["minor", "major"],
+      "schedule": ["before 8am on Monday"]
+    },
+    {
+      "description": "protoc-gen-go and the protobuf module move together.",
+      "matchPackageNames": ["google.golang.org/protobuf"],
+      "groupName": "google.golang.org/protobuf"
+    },
+    {
+      "matchManagers": ["git-submodules"],
+      "automerge": false,
+      "labels": ["dependencies", "otel-proto"]
+    }
+  ],
+  "labels": [
+    "dependencies"
+  ]
+}
