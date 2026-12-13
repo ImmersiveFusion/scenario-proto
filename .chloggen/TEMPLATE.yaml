@@ -1,0 +1,26 @@
+# Use this template to add a changelog entry for your pull request.
+# Copy it with `make chlog-new`, then fill it in.
+#
+# A pull request that does not change the format or its documented
+# behaviour (CI, tooling, typos) needs no entry: start its title with
+# [chore].
+
+# One of 'breaking', 'deprecation', 'new_component', 'enhancement', 'bug_fix'
+change_type:
+
+# The package or area of concern: baseline, chaos, payload, spec,
+# conformance or semconv.
+component:
+
+# A brief description of the change. Surround your text with quotes ("") if
+# it needs to start with a backtick (`).
+note:
+
+# Mandatory: one or more tracking issues for the change. Use the pull
+# request number if no issue exists. The values must be integers.
+issues: []
+
+# (Optional) More lines of information, rendered under the note. Every
+# addition must say how old and new senders and receivers interoperate
+# (parity row P3). Use a pipe (|) for multiline entries.
+subtext:

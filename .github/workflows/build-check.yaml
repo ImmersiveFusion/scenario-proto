@@ -1,0 +1,218 @@
+name: Build Check
+
+# Pull request CI only. This workflow holds no secrets, never runs on
+# pull_request_target, and its token is read-only. Fork pull requests need a
+# maintainer's approval before it runs (repository setting). Releases run in
+# a private release pipeline, never here (RELEASING.md).
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  gen-go:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: Generate Go
+        run: make gen-go
+
+  gen-csharp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: Generate C#
+        run: make gen-csharp
+
+  lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: buf lint and the contract checks
+        run: make lint
+      - name: tools/checks unit tests
+        run: make checks-test
+
+  conformance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: Validate the golden vectors
+        run: make conformance
+      - name: Check the graph digests
+        run: make conformance-digests-check
+
+  dotnet-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DOTNET_NOLOGO: "true"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+      # csharp/src/IF.Scenario.Proto targets net8.0 and netstandard2.0, and
+      # csharp/tests/IF.Scenario.Proto.Tests targets net8.0. With no
+      # global.json the newest SDK installed (10.0) builds both; the 8.0
+      # runtime runs the net8.0 tests.
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+      - name: Build the toolchain
+        run: make docker-pull
+      # buf.gen.csharp.yaml writes gen/csharp, the folder
+      # IF.Scenario.Proto.csproj compiles (ScenarioProtoGeneratedDir in
+      # csharp/Directory.Build.props). The OTel types land under
+      # IF.Scenario.Proto.Otlp.*, inside base_namespace IF.Scenario.Proto.
+      - name: Generate C#
+        run: make gen-csharp
+      - name: The generated C# is where the csproj looks for it
+        run: |
+          test -n "$(find gen/csharp -name '*.cs' -print -quit)" || { echo "make gen-csharp wrote no C# into gen/csharp"; exit 1; }
+          grep -rlq 'namespace IF.Scenario.Proto.Otlp.Common.V1' gen/csharp || { echo "the OTel common types are not under IF.Scenario.Proto.Otlp.Common.V1"; exit 1; }
+      - name: Test the C# package and its decoder against the vectors
+        run: dotnet test csharp/IF.Scenario.Proto.sln --configuration Release
+
+  breaking-change:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: recursive
+          fetch-depth: 0
+      # breaking-change checks against the last x.y.z release tag. Before the
+      # first tag, the Makefile skips it by an explicit check.
+      - name: Get tags
+        run: git fetch --tags origin
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: Run make breaking-change with json output to annotate PR
+        # Formats JSON output into GitHub workflow commands.
+        run: >
+          BUF_FLAGS="--error-format json" make -s breaking-change
+          | jq -rRs 'split("\n")[] | select(startswith("{")) | fromjson | "::error file=\(.path),line=\(.start_line),endLine=\(.end_line),title=Buf detected breaking change \(.type)::\(.message)"'
+          ; (exit ${PIPESTATUS[0]})
+
+  submodule-guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: The submodule URL and release-tag pin
+        run: make submodule-check
+
+  chloggen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the toolchain
+        run: make docker-pull
+      - name: Validate changelog fragments
+        run: make chlog-validate
+
+  markdownlint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run markdownlint
+        run: make markdownlint
+
+  markdown-link-check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run markdown-link-check
+        run: make markdown-link-check
+
+  zizmor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Audit the workflows
+        uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
+        with:
+          version: 1.33.1
+          advanced-security: false
+
+  # The one required status check. It passes only when every other job passed.
+  # if: always() makes it run when one of them fails, is cancelled or is
+  # skipped: GitHub counts a skipped required check as passed. A new job in
+  # this workflow must be added to needs.
+  ci:
+    name: ci
+    if: ${{ always() }}
+    needs: [gen-go, gen-csharp, lint, conformance, dotnet-test, breaking-change, submodule-guard, chloggen, markdownlint, markdown-link-check, zizmor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          echo "$NEEDS" | jq -e 'length == 11 and all(.[]; .result == "success")' > /dev/null \
+            || { echo "::error::at least one job did not pass"; exit 1; }

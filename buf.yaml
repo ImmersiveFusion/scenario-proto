@@ -1,0 +1,17 @@
+# A v2 workspace with two modules: this repo's protos, and the pinned
+# OpenTelemetry proto submodule, so the OTel imports resolve without a
+# Buf Schema Registry account (departures D1 and D3 in docs/requirements.md).
+version: v2
+modules:
+  - path: .
+    excludes: [third_party]
+  - path: third_party/opentelemetry-proto
+    lint:
+      ignore: [third_party/opentelemetry-proto]      # not ours to lint
+    breaking:
+      ignore: [third_party/opentelemetry-proto]
+lint:
+  use: [STANDARD]
+  except: [PACKAGE_VERSION_SUFFIX]   # STANDARD accepts v1alpha1/v1beta1/v1test, not OTel's "v1development"
+breaking:
+  use: [WIRE_JSON]                   # we author in JSON and YAML, so JSON names are contract

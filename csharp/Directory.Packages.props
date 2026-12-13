@@ -1,0 +1,19 @@
+<Project>
+  <!-- Central package versions. Pinned to the latest stable on nuget.org as of 2026-12-11; Renovate moves them. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>false</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Library -->
+    <PackageVersion Include="Google.Protobuf" Version="3.37.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
+    <!-- netstandard2.0 only; net8.0 has System.Text.Json in the shared framework. -->
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
+
+    <!-- Tests -->
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageVersion Include="xunit" Version="2.9.3" />
+    <PackageVersion Include="xunit.runner.visualstudio" Version="4.0.2" />
+  </ItemGroup>
+</Project>

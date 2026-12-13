@@ -1,0 +1,32 @@
+# C# generation (make gen-csharp). Scope: immersivefusion/** plus the three
+# OTel packages it imports (common, resource, trace), and nothing else from
+# the submodule. The OTel types are generated alongside ours, from the same
+# pinned submodule, under IF.Scenario.Proto.Otlp.*.
+version: v2
+# The same managed-mode block as buf.gen.yaml; keep the two in step.
+managed:
+  enabled: true
+  disable:
+    - path: immersivefusion
+    - file_option: go_package
+  override:
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/common/v1
+      value: IF.Scenario.Proto.Otlp.Common.V1
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/resource/v1
+      value: IF.Scenario.Proto.Otlp.Resource.V1
+    - file_option: csharp_namespace
+      path: opentelemetry/proto/trace/v1
+      value: IF.Scenario.Proto.Otlp.Trace.V1
+plugins:
+  - protoc_builtin: csharp
+    out: gen/csharp
+    opt: base_namespace=IF.Scenario.Proto
+inputs:
+  - directory: .
+    paths:
+      - immersivefusion
+      - third_party/opentelemetry-proto/opentelemetry/proto/common/v1
+      - third_party/opentelemetry-proto/opentelemetry/proto/resource/v1
+      - third_party/opentelemetry-proto/opentelemetry/proto/trace/v1

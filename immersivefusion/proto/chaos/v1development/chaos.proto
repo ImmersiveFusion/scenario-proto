@@ -1,0 +1,192 @@
+// Copyright 2026 ImmersiveFusion
+//
+// Licensed under the Apache License, Version 2.0 (the "License");
+// you may not use this file except in compliance with the License.
+// You may obtain a copy of the License at
+//
+//     http://www.apache.org/licenses/LICENSE-2.0
+//
+// Unless required by applicable law or agreed to in writing, software
+// distributed under the License is distributed on an "AS IS" BASIS,
+// WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+// See the License for the specific language governing permissions and
+// limitations under the License.
+
+syntax = "proto3";
+
+// The chaos half of a scenario: the faults that break the system. Chaos is
+// declarative and acts on telemetry only: it alters spans a producer makes
+// or copies, and never makes, delays, drops or fails a real request. It may
+// import the baseline package for its references; the baseline package never
+// imports it.
+package immersivefusion.proto.chaos.v1development;
+
+import "google/protobuf/duration.proto";
+import "immersivefusion/proto/baseline/v1development/baseline.proto";
+import "opentelemetry/proto/common/v1/common.proto";
+import "opentelemetry/proto/trace/v1/trace.proto";
+
+option csharp_namespace = "IF.Scenario.Proto.Chaos.V1Development";
+option go_package = "github.com/ImmersiveFusion/scenario-proto-go/chaos/v1development";
+option java_multiple_files = true;
+option java_outer_classname = "ChaosProto";
+option java_package = "com.immersivefusion.proto.chaos.v1development";
+
+// A set of faults. An empty Chaos is the baseline run.
+message Chaos {
+  // A name for the chaos set.
+  string name = 1;
+
+  // Set only when the faults are bound to one specific baseline graph.
+  optional GraphPin graph = 2;
+
+  // Where the failure is described, such as a public postmortem.
+  repeated SourceRef sources = 3;
+
+  // The faults.
+  repeated Fault faults = 4;
+}
+
+// Pins a chaos set to one baseline graph.
+message GraphPin {
+  // The Graph.name.
+  string name = 1;
+
+  // The lowercase hex SHA-256 graph digest (docs/specification.md).
+  string sha256 = 2;
+}
+
+// A source that describes the failure.
+message SourceRef {
+  // The source's URL.
+  string url = 1;
+
+  // Where in the source, such as a section heading.
+  string locator = 2;
+}
+
+// One fault and what it does to the telemetry while it holds.
+message Fault {
+  // What the fault acts on.
+  Target target = 1;
+
+  // The span status the fault sets, normally STATUS_CODE_ERROR.
+  opentelemetry.proto.trace.v1.Status.StatusCode status_code = 2;
+
+  // The share of matching spans the fault applies to, from 0 to 1. Zero
+  // means every matching span.
+  double error_ratio = 3;
+
+  // Attributes the fault sets on matching spans, such as error.type.
+  repeated opentelemetry.proto.common.v1.KeyValue attributes = 4;
+
+  // Replaces the baseline latency while the fault holds.
+  immersivefusion.proto.baseline.v1development.Latency latency = 5;
+
+  // Exception events the fault records: type and message, never a payload.
+  repeated ExceptionEvent exceptions = 6;
+
+  // The target is down: no SERVER span, and callers time out.
+  bool unavailable = 7;
+
+  // When the fault holds. Empty means the whole run.
+  Window window = 8;
+
+  // HTTP status codes and their relative weights, such as 503 x 90 and
+  // 500 x 10.
+  repeated WeightedStatus http_statuses = 9;
+
+  // The instances the fault applies to. Empty means every instance.
+  repeated uint32 instances = 10;
+
+  // The call is drawn but never travels: a dead consumer.
+  bool never_sent = 11;
+
+  // A short, human-readable reason.
+  string reason = 12;
+
+  // Added to the baseline latency while the fault holds.
+  google.protobuf.Duration added_latency = 13;
+}
+
+// What a fault acts on. The first two forms need the baseline half; the last
+// two stand alone.
+message Target {
+  // The target.
+  oneof kind {
+    // An operation in the baseline graph.
+    immersivefusion.proto.baseline.v1development.OperationRef operation = 1;
+
+    // A Call.id in the baseline graph.
+    string call_id = 2;
+
+    // A Service.id in the baseline graph.
+    string service_id = 3;
+
+    // Spans that match OpenTelemetry data, with no graph.
+    Selector selector = 4;
+
+    // An abstract part, bound to a Selector when the chaos is run.
+    string role = 5;
+  }
+}
+
+// Matches spans by OpenTelemetry data, not by scenario ids.
+message Selector {
+  // Resource attributes that must all match, such as service.name.
+  repeated AttributeMatch resource = 1;
+
+  // Span attributes that must all match, such as http.route.
+  repeated AttributeMatch span = 2;
+
+  // The span kind that must match, if set.
+  optional opentelemetry.proto.trace.v1.Span.SpanKind kind = 3;
+
+  // The span name that must match, if set.
+  string span_name = 4;
+}
+
+// One attribute that must equal a value.
+message AttributeMatch {
+  // The attribute key.
+  string key = 1;
+
+  // The value it must equal.
+  opentelemetry.proto.common.v1.AnyValue value = 2;
+}
+
+// Binds a role to a Selector. Supplied by whoever runs the chaos.
+message Binding {
+  // The Target.role.
+  string role = 1;
+
+  // What the role matches.
+  Selector selector = 2;
+}
+
+// An exception event a fault records.
+message ExceptionEvent {
+  // The exception.type.
+  string type = 1;
+
+  // The exception.message.
+  string message = 2;
+}
+
+// When a fault holds, relative to the start of the run.
+message Window {
+  // When the fault starts.
+  google.protobuf.Duration start = 1;
+
+  // How long it holds. Empty means to the end of the run.
+  google.protobuf.Duration length = 2;
+}
+
+// An HTTP status code and its relative weight.
+message WeightedStatus {
+  // The HTTP status code.
+  int32 http_status_code = 1;
+
+  // The relative weight.
+  uint32 weight = 2;
+}

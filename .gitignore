@@ -1,0 +1,23 @@
+# IntelliJ IDEA
+.idea
+*.iml
+
+# VS Code
+.vscode
+
+# OS X
+.DS_Store
+
+# Emacs and Vim
+*~
+\#*\#
+.swp
+
+# Generated code and build output (CI generates; nothing generated is committed)
+/gen/
+
+# .NET build output
+bin/
+obj/
+*.user
+TestResults/
