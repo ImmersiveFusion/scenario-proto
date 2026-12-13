@@ -14,24 +14,21 @@ The format builds on the OpenTelemetry protocol buffers and is released under
 the Apache-2.0 license. Every package is in development, so anything may
 change between releases. The repository is laid out like
 [opentelemetry-proto](https://github.com/open-telemetry/opentelemetry-proto),
-and copies its practices for stability, changelogs and deprecation. Every
-departure is listed in [docs/requirements.md](docs/requirements.md#departures-from-opentelemetry-proto).
+and copies its practices for stability, changelogs and deprecation
+([docs/stability.md](docs/stability.md)). Every departure is listed in
+[docs/requirements.md](docs/requirements.md#departures-from-opentelemetry-proto).
 
-<!-- toc -->
-- [Quick start](#quick-start)
-- [Copy-and-paste example](#copy-and-paste-example)
-- [Packages](#packages)
-- [Maturity Level](#maturity-level)
-- [Stability Definition](#stability-definition)
-- [Experiments](#experiments)
-- [Deprecation](#deprecation)
-- [Support](#support)
-- [Using scenario-proto](#using-scenario-proto)
-- [The OpenTelemetry pin](#the-opentelemetry-pin)
-- [Contributing](#contributing)
-- [For AI agents](#for-ai-agents)
-- [License](#license)
-<!-- tocstop -->
+Three terms appear below:
+
+- A **strict reader** checks a scenario against the rules in the
+  [specification](docs/specification.md#the-refusal-rule) and **refuses** it
+  (rejects it with a reason, acting on none of it) if any rule is broken.
+- The **graph digest** is a SHA-256 fingerprint of the healthy system (the
+  baseline graph), computed the same way by every conforming reader, so two
+  tools can confirm they read the same system
+  ([definition](docs/specification.md#the-graph-digest)).
+- A **conformance vector** is a test input with the result every reader must
+  give, in [conformance/](conformance/README.md).
 
 ## Quick start
 
@@ -44,12 +41,22 @@ You need:
 
 - Git.
 - Docker on an x86-64 machine. The generator runs in a container that
-  downloads an x86-64 `protoc`.
-- GNU Make and a Bash shell (Linux, or WSL 2 on Windows).
+  downloads an x86-64 `protoc`. On Apple silicon, use an x86-64 Linux machine
+  or virtual machine.
+- GNU Make and a Bash shell (Linux, or WSL 2 on Windows). Every command below
+  is for Bash.
 - The .NET SDK 8.0 or newer. The reader targets `net8.0` and
   `netstandard2.0`.
 
-1. Clone the repository with its submodule:
+Work in one empty folder and run every command from it. The clone and the
+demo app both go there:
+
+```sh
+mkdir scenario-work
+cd scenario-work
+```
+
+1. Clone the repository with its submodule (in `scenario-work`):
 
    ```sh
    git clone --recurse-submodules https://github.com/ImmersiveFusion/scenario-proto.git
@@ -58,7 +65,8 @@ You need:
    Git clones `scenario-proto`, then registers and checks out
    `third_party/opentelemetry-proto`.
 
-2. Build the toolchain image and generate the C# types. The generated code is
+2. Build the toolchain image and generate the C# types (still in `scenario-work`;
+   `-C` runs Make inside the clone). The generated code is
    not committed, so this step is required:
 
    ```sh
@@ -69,7 +77,7 @@ You need:
    Both commands finish without an error, and `scenario-proto/gen/csharp/`
    now holds `.cs` files.
 
-3. Create a console app that references the reader:
+3. Create a console app that references the reader (in `scenario-work`):
 
    ```sh
    dotnet new console -o scenario-demo
@@ -78,7 +86,8 @@ You need:
 
    The second command reports that the reference was added to the project.
 
-4. Replace `scenario-demo/Program.cs` with this complete program:
+4. Open `scenario-work/scenario-demo/Program.cs` and replace its contents with
+   this complete program:
 
    ```csharp
    using System;
@@ -114,7 +123,7 @@ You need:
    return 0;
    ```
 
-5. Run it on the example outage:
+5. Run it on the example outage (in `scenario-work`):
 
    ```sh
    dotnet run --project scenario-demo -- scenario-proto/examples/object-store-outage.json
@@ -130,7 +139,8 @@ You need:
    ```
 
 If the build stops with error `IFSP0001` ("No generated C# found"), step 2
-did not run or failed: run `make -C scenario-proto gen-csharp` again. A
+did not run or failed: run `make -C scenario-proto gen-csharp` again from
+`scenario-work`. A
 scenario that breaks the rules prints `refused:` with a code and a reason; the
 reader never throws for a bad input. The rules are in the
 [specification](docs/specification.md#the-refusal-rule).
@@ -138,8 +148,8 @@ reader never throws for a bad input. The rules are in the
 ## Copy-and-paste example
 
 A scenario written by hand in YAML: two services, one call between them, and
-no faults. Run this block from the folder that holds `scenario-demo` (from
-the quick start). It is complete; paste it unchanged.
+no faults. Run this block in `scenario-work`, the folder from the quick start
+that holds `scenario-demo`. It is complete; paste it unchanged.
 
 ```sh
 cat > scenario.yaml <<'EOF'
@@ -202,85 +212,6 @@ digest is the one [conformance/manifest.json](conformance/manifest.json)
 records for it. Every conforming reader computes the same digest for the same
 graph.
 
-## Packages
-
-| Package | Holds |
-| --- | --- |
-| `immersivefusion.proto.baseline.v1development` | The system when it is healthy: `Graph` (services, operations, calls), `Traffic`, and `BaselinePayload`, the view of a payload that carries only this half |
-| `immersivefusion.proto.chaos.v1development` | The faults: `Chaos`, `Fault`, `Target`, `Selector`. Faults act on telemetry only |
-| `immersivefusion.proto.payload.v1development` | `Payload`, the merge of the two halves. An empty chaos is the healthy run |
-
-The packages import one way: payload imports chaos and baseline, chaos
-imports baseline, and baseline imports only OpenTelemetry and Google
-well-known types. A reader that runs the baseline case only never links the
-chaos types, and refuses any payload that carries chaos. The exact rule is in
-[docs/specification.md](docs/specification.md#the-refusal-rule).
-
-## Maturity Level
-
-| Component | Binary Protobuf Maturity | JSON Maturity |
-| --- | --- | --- |
-| baseline/* | Development | [Development](docs/specification.md#encodings) |
-| chaos/* | Development | [Development](docs/specification.md#encodings) |
-| payload/* | Development | [Development](docs/specification.md#encodings) |
-
-The levels are OpenTelemetry's: Development, Alpha, Beta, Release Candidate
-and Stable (see OpenTelemetry's
-[versioning and stability](https://github.com/open-telemetry/opentelemetry-specification/blob/main/specification/versioning-and-stability.md)).
-The JSON encoding is rated on its own, because scenarios are mostly written
-by hand in JSON or YAML.
-
-## Stability Definition
-
-A package marked `Stable` keeps these promises:
-
-- Field types, numbers and names do not change, and neither do JSON names.
-- Names of `message`s and `enum`s do not change.
-- Numbers and names of `enum` choices do not change.
-- Where a `message` or `enum` is declared (top level, or nested in another
-  `message`) does not change.
-- Package names and the directory layout do not change.
-- `optional` and `repeated` on existing fields do not change.
-- No existing symbol is deleted.
-- The [refusal rule](docs/specification.md#the-refusal-rule) does not
-  start refusing an input it accepted, and the
-  [graph digest](docs/specification.md#the-graph-digest) of an accepted input
-  does not change.
-
-These changes are allowed:
-
-- New fields in existing `message`s.
-- New `message`s and `enum`s.
-- New choices in existing `enum`s and `oneof`s.
-
-Every allowed change must say how old and new senders and receivers
-interoperate, in the binary and the JSON encodings. The pull request template
-asks for it.
-
-## Experiments
-
-New work starts in a `development` package, such as `v1development`. When it
-reaches release candidate, the suffix is dropped (`v1` instead of
-`v1development`), which creates the stable package. A `development` package is
-exempt from the stability promises above, and may be removed at the end of
-the experiment if no `Stable` package refers to it.
-
-A field or message that is less mature than its package says so in its
-comment. Moving an experiment to `Stable` needs a review, and a design note in
-[docs/proposals](docs/proposals/README.md).
-
-## Deprecation
-
-Nothing is deprecated until its replacement is `Stable`. A deprecated field,
-message or enum value is kept for at least two minor releases or six months, whichever happens later.
-After that it may be removed, and its number and name are then `reserved`.
-Fields are never renumbered and never reused.
-
-## Support
-
-Only the latest minor release is supported. We publish a longer support
-window only when it can be staffed.
-
 ## Using scenario-proto
 
 - **Read the format:** [docs/specification.md](docs/specification.md).
@@ -302,17 +233,25 @@ This repository commits no generated code. `make gen-go` and
 by digest in [dependencies.Dockerfile](dependencies.Dockerfile); run
 `make docker-pull` first.
 
-## The OpenTelemetry pin
+## Packages
 
-The OpenTelemetry protos come from the submodule
-`third_party/opentelemetry-proto`, pinned at the upstream release tag
-`v1.11.1`, the version of `go.opentelemetry.io/proto/otlp` that Go readers
-use. CI checks that the submodule URL is exactly upstream's and that the pin
-is the commit of an upstream release tag. A bump moves this pin and the
-`go.opentelemetry.io/proto/otlp` version in `scenario-proto-go` together.
+| Package | Holds |
+| --- | --- |
+| `immersivefusion.proto.baseline.v1development` | The system when it is healthy: `Graph` (services, operations, calls), `Traffic`, and `BaselinePayload`, the view of a payload that carries only this half |
+| `immersivefusion.proto.chaos.v1development` | The faults: `Chaos`, `Fault`, `Target`, `Selector`. Faults act on telemetry only |
+| `immersivefusion.proto.payload.v1development` | `Payload`, the merge of the two halves. An empty chaos is the healthy run |
 
-Clone with `git clone --recurse-submodules`, or run
-`git submodule update --init` after cloning.
+The packages import one way: payload imports chaos and baseline, chaos
+imports baseline, and baseline imports only OpenTelemetry and Google
+well-known types. A reader that runs the baseline case only never links the
+chaos types, and refuses any payload that carries chaos. The exact rule is in
+[docs/specification.md](docs/specification.md#the-refusal-rule).
+
+## Stability and support
+
+The maturity of each package, what a `Stable` package promises, experiments,
+deprecation, the support window and the OpenTelemetry pin are in
+[docs/stability.md](docs/stability.md).
 
 ## Contributing
 
