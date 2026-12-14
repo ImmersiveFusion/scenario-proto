@@ -1,0 +1,145 @@
+name: Quick start
+
+# Runs the README quick start (the C# reader, built from source) and the
+# copy-and-paste example on a GitHub runner, and checks that the reader sees
+# what the README says it will see. Each failure names the README step that
+# broke. It needs no secrets. It reaches only public hosts: GitHub, Docker
+# Hub, the Debian package mirrors and the Go proxy (the toolchain image), and
+# nuget.org.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quickstart-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quickstart:
+    name: README quick start (C#, from source)
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DOTNET_NOLOGO: 'true'
+      DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+    defaults:
+      run:
+        shell: bash
+        # The README runs every command from one folder, scenario-work.
+        working-directory: scenario-work
+    steps:
+      # Stands in for "mkdir scenario-work" and quick start step 1
+      # ("git clone --recurse-submodules ..."): the same clone with its
+      # submodule, but of the commit under test instead of the default branch.
+      - name: Step 1, clone with the submodule
+        uses: actions/checkout@v4
+        with:
+          path: scenario-work/scenario-proto
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Prepare the output folder
+        run: mkdir -p "$RUNNER_TEMP/quickstart-output"
+
+      # The job runs copies of the README's program and YAML; this fails when
+      # they drift from README.md.
+      - name: The copies still match the README
+        run: bash scenario-proto/.github/quickstart/check-readme.sh "$PWD/scenario-proto"
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The README asks for "the .NET SDK 8.0 or newer". The runner image may
+      # already hold a newer SDK, which dotnet would pick by default, so this
+      # pins the minimum the README promises for every command run here.
+      - name: Use the .NET SDK 8.0 the README names
+        run: |
+          printf '{ "sdk": { "version": "8.0.100", "rollForward": "latestFeature" } }\n' > global.json
+          dotnet --version | tee "$RUNNER_TEMP/quickstart-output/dotnet-version.txt"
+          dotnet --version | grep -q '^8\.0\.' || { echo "::error::Prerequisites: expected a .NET 8.0 SDK"; exit 1; }
+
+      - name: Check step 1, the submodule is checked out
+        run: |
+          test -f scenario-proto/third_party/opentelemetry-proto/opentelemetry/proto/common/v1/common.proto \
+            || { echo "::error::README step 1: third_party/opentelemetry-proto is not checked out"; exit 1; }
+
+      - name: Step 2, build the toolchain image and generate the C# types
+        run: |
+          {
+            make -C scenario-proto docker-pull
+            make -C scenario-proto gen-csharp
+          } 2>&1 | tee "$RUNNER_TEMP/quickstart-output/step2.txt"
+          test -n "$(find scenario-proto/gen/csharp -name '*.cs' -print -quit)" \
+            || { echo "::error::README step 2: scenario-proto/gen/csharp/ holds no .cs files"; exit 1; }
+
+      - name: Step 3, create a console app that references the reader
+        run: |
+          dotnet new console -o scenario-demo 2>&1 | tee "$RUNNER_TEMP/quickstart-output/step3-new.txt"
+          dotnet add scenario-demo reference scenario-proto/csharp/src/IF.Scenario.Proto/IF.Scenario.Proto.csproj 2>&1 \
+            | tee "$RUNNER_TEMP/quickstart-output/step3-add.txt"
+          grep -q 'added to the project' "$RUNNER_TEMP/quickstart-output/step3-add.txt" \
+            || { echo "::error::README step 3: dotnet add did not report that the reference was added"; exit 1; }
+
+      # Stands in for "open Program.cs and replace its contents": the program
+      # is the README's, checked above.
+      - name: Step 4, replace Program.cs with the README program
+        run: cp scenario-proto/.github/quickstart/Program.cs scenario-demo/Program.cs
+
+      - name: Step 5, run it on the example outage
+        run: |
+          out="$RUNNER_TEMP/quickstart-output/step5.txt"
+          status=0
+          dotnet run --project scenario-demo -- scenario-proto/examples/object-store-outage.json > "$out" 2>&1 || status=$?
+          cat "$out"
+          [ "$status" -eq 0 ] || { echo "::error::README step 5: dotnet run exited with $status"; exit 1; }
+          grep -qx 'accepted: object-store-example' "$out" \
+            || { echo "::error::README step 5: no 'accepted: object-store-example' line"; exit 1; }
+          grep -qx 'services: 3, calls: 3, faults: 2' "$out" \
+            || { echo "::error::README step 5: no 'services: 3, calls: 3, faults: 2' line"; exit 1; }
+          grep -qxE 'graph digest: [0-9a-f]{64}' "$out" \
+            || { echo "::error::README step 5: no 'graph digest:' line with 64 lowercase hex characters"; exit 1; }
+
+      # Stands in for the README's "cat > scenario.yaml <<'EOF'" heredoc: the
+      # same bytes, from the copy checked above.
+      - name: Copy-and-paste example, the YAML scenario
+        run: |
+          cp scenario-proto/.github/quickstart/scenario.yaml scenario.yaml
+          out="$RUNNER_TEMP/quickstart-output/copy-and-paste.txt"
+          status=0
+          dotnet run --project scenario-demo -- scenario.yaml > "$out" 2>&1 || status=$?
+          cat "$out"
+          [ "$status" -eq 0 ] || { echo "::error::README copy-and-paste example: dotnet run exited with $status"; exit 1; }
+          grep -qx 'accepted: object-store-example' "$out" \
+            || { echo "::error::README copy-and-paste example: no 'accepted: object-store-example' line"; exit 1; }
+          grep -qx 'services: 2, calls: 1, faults: 0' "$out" \
+            || { echo "::error::README copy-and-paste example: no 'services: 2, calls: 1, faults: 0' line"; exit 1; }
+          readme_digest='7d21cb5266ce1cd9cc1037955b68f55c79ab72bf2c9c987349c6583b49cad720'
+          manifest_digest="$(jq -r '.vectors[] | select(.name == "yaml-baseline-chaos-absent") | .graph_sha256' scenario-proto/conformance/manifest.json)"
+          [ "$manifest_digest" = "$readme_digest" ] \
+            || { echo "::error::README copy-and-paste example: the README digest differs from conformance/manifest.json ($manifest_digest)"; exit 1; }
+          grep -qx "graph digest: $readme_digest" "$out" \
+            || { echo "::error::README copy-and-paste example: the reader's digest is not $readme_digest"; exit 1; }
+
+      - name: Upload the command output
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-output
+          path: ${{ runner.temp }}/quickstart-output
+          retention-days: 30
+
+      # The Makefile runs every container with --rm; this removes any left by
+      # a cancelled run, and the toolchain image make docker-pull built.
+      - name: Clean up containers and images
+        if: always()
+        working-directory: .
+        run: |
+          docker ps -aq | xargs -r docker rm -f
+          docker image rm -f scenario-proto-toolchain:local || true
