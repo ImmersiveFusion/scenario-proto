@@ -37,7 +37,7 @@ jobs:
       # ("git clone --recurse-submodules ..."): the same clone with its
       # submodule, but of the commit under test instead of the default branch.
       - name: Step 1, clone with the submodule
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           path: scenario-work/scenario-proto
           submodules: recursive
@@ -52,7 +52,7 @@ jobs:
         run: bash scenario-proto/.github/quickstart/check-readme.sh "$PWD/scenario-proto"
 
       - name: Set up .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           dotnet-version: '8.0.x'
 
@@ -129,7 +129,7 @@ jobs:
 
       - name: Upload the command output
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: quickstart-output
           path: ${{ runner.temp }}/quickstart-output
