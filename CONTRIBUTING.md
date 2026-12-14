@@ -54,6 +54,11 @@ deprecation window from the OpenTelemetry specification.
 
 - **Never delete a field.** Deprecate it, and after the deprecation window
   mark its number and name `reserved`. Never reuse or renumber a field.
+- **Stability:** what a `Stable` package promises, the maturity table, the
+  experiment and deprecation rules and the support window are in
+  [docs/stability.md](docs/stability.md). Change that page in the same pull
+  request as any change that affects it; the release checklist in
+  [RELEASING.md](RELEASING.md#the-parity-checklist) checks it.
 - **Deprecation window:** nothing is deprecated until its replacement is
   `Stable`, and a deprecated element is kept for at least two minor releases or six months, whichever happens later.
 - **Enum zero values** end in `_UNSPECIFIED`.

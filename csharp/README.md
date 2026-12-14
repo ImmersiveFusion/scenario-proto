@@ -37,34 +37,15 @@ var payload = result.Payload!;
 string digest = GraphDigest.Compute(payload.Baseline);
 ```
 
-`DecodeStrict` never throws for a bad input. It returns a refusal with a code and a reason.
+`DecodeStrict` never throws for a bad input. It returns a refusal with a code and a reason. It reads the full payload and accepts valid chaos; a producer that sends real traffic uses the Go baseline-only decoder in [scenario-proto-go](https://github.com/ImmersiveFusion/scenario-proto-go) instead, which refuses any chaos.
 
-## The strict rules
+`GraphDigest.Compute` returns the graph digest: a SHA-256 fingerprint of the baseline graph that every conforming reader computes the same way. Compute it only on a graph from an accepted decode.
 
-The full rules are in `docs/specification.md` in the repository. In short:
+## More
 
-- **Every format:** the baseline graph is required. A payload without it (binary field 1 absent, or `baseline` absent or `null`) is refused.
-- **No chaos has one spelling:** `chaos` absent, `"chaos": {}`, or binary field 3 once with length 0. `"chaos": null`, a bare YAML `chaos:`, `{"faults": []}`, `{"name": ""}`, field 3 twice, and field 3 bytes that decode to an empty chaos are all refused.
-- **Binary:** any field the schema does not define, at any depth, is a refusal.
-- **JSON:** one well-formed UTF-8 value with no duplicate keys, no field set twice through its proto name and its JSON name, and at most one member per oneof; then strict ProtoJSON, where an unknown field is an error.
-- **YAML:** UTF-8 with no byte order mark, one document, no anchors, aliases, merge keys, duplicate keys or explicit tags (`!` included). Plain scalars resolve by the YAML 1.2 core schema only, so `2001-02-03` and `1_000` are strings and `010` is ten. It is converted to JSON and the JSON rule applies.
-- **Values and limits:** at most 1 MiB of input and 64 message levels; valid UTF-8 strings; defined enum values, with `Operation.kind` SERVER, CONSUMER or INTERNAL; a finite, non-negative `requests_per_second`; Durations not negative, in range and normalized, and in JSON spelled `^-?(0|[1-9][0-9]{0,11})(\.[0-9]{1,9})?s$`; a 64-bit integer as a JSON number at most 2^53 (larger ones as strings); standard padded base64; no `key_strindex` or `string_value_strindex`; no empty attribute key; no YAML directives; binary field 3 in its shortest form.
-- **Baseline meaning:** no attribute in the graph, resource, operation or call attribute lists may use `http.response.status_code`, `rpc.grpc.status_code`, `error.type` or `exception.*`, or set span status through `otel.status_code` or `otel.status_description`. Those belong to chaos. A key inside a kvlist value is data and is not checked.
-
-This decoder reads the full payload and accepts valid chaos. A producer that sends real traffic uses the Go baseline-only decoder instead, which refuses any chaos.
-
-## The graph digest
-
-`GraphDigest.Compute(graph)` is the lowercase hex SHA-256 of the graph's ProtoJSON (JSON field names, no unpopulated fields, enum names) after RFC 8785 canonicalization. Compute it only on a graph from an accepted decode. A chaos set can pin itself to one graph by this digest.
-
-## Building from source
-
-The generated code is not committed. From the repository root:
-
-```sh
-make gen-csharp
-dotnet test csharp/IF.Scenario.Proto.sln
-```
+- The strict rules, the encodings and the graph digest: [docs/specification.md](https://github.com/ImmersiveFusion/scenario-proto/blob/main/docs/specification.md).
+- Use this package from source, step by step: the quick start in the [repository README](https://github.com/ImmersiveFusion/scenario-proto).
+- Build and test it: [CONTRIBUTING.md](https://github.com/ImmersiveFusion/scenario-proto/blob/main/CONTRIBUTING.md).
 
 ## License
 
